@@ -1,0 +1,218 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "User Account",
+      "description": "Root user ownership and consent record for a CareerNova AI student.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "consentAccepted": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "consentAccepted", "createdAt", "updatedAt"]
+    },
+    "StudentProfile": {
+      "title": "Student Profile",
+      "description": "Private onboarding and personalization profile for a student.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "consentAccepted": { "type": "boolean" },
+        "onboardingCompleted": { "type": "boolean" },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "ageRange": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 160 },
+        "country": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "state": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "preferredLanguage": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "educationLevel": {
+          "type": "string",
+          "enum": ["Class 10", "Intermediate", "Diploma", "Undergraduate", "Postgraduate", "Graduate"]
+        },
+        "institutionName": { "type": "string", "maxLength": 140 },
+        "branchOrDepartment": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "currentYear": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "academicInterests": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "favoriteSubjects": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "careerInterests": { "type": "array", "description": "Selected career tracks (1 to 15 items)." },
+        "skills": { "type": "array", "description": "Current skills and proficiency levels (1 to 30 items)." },
+        "dreamCareer": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "sixMonthGoal": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "mainGoal": {
+          "type": "string",
+          "enum": [
+            "Get an internship",
+            "Get a placement",
+            "Build projects",
+            "Learn programming",
+            "Prepare for competitive exams",
+            "Start a business",
+            "Explore career options",
+            "Pursue higher education"
+          ]
+        },
+        "dailyLearningTime": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "learningMethod": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "learningPace": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "difficultyLevel": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "consentAccepted",
+        "onboardingCompleted",
+        "fullName",
+        "country",
+        "state",
+        "preferredLanguage",
+        "educationLevel",
+        "branchOrDepartment",
+        "currentYear",
+        "academicInterests",
+        "favoriteSubjects",
+        "careerInterests",
+        "skills",
+        "dreamCareer",
+        "sixMonthGoal",
+        "mainGoal",
+        "dailyLearningTime",
+        "learningMethod",
+        "learningPace",
+        "difficultyLevel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CareerWorkspace": {
+      "title": "Career Workspace",
+      "description": "Personalized AI recommendations, active roadmap, learning progress, and professional identity state.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "selectedCareerTitle": { "type": "string", "maxLength": 120 },
+        "careerRecommendations": { "type": "array" },
+        "roadmap": { "type": "object" },
+        "completedTaskIds": { "type": "array" },
+        "learningProgress": { "type": "object" },
+        "resumeDraft": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "selectedCareerTitle",
+        "careerRecommendations",
+        "roadmap",
+        "completedTaskIds",
+        "learningProgress",
+        "resumeDraft",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PortfolioProject": {
+      "title": "Portfolio Project",
+      "description": "Saved or recommended student project with GitHub link and development checklist.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "problemStatement": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "aim": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "technologies": { "type": "array" },
+        "features": { "type": "array" },
+        "developmentSteps": { "type": "array" },
+        "expectedOutcome": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "difficulty": { "type": "string", "enum": ["Beginner", "Intermediate", "Advanced"] },
+        "status": { "type": "string", "enum": ["Planned", "In Progress", "Completed"] },
+        "githubUrl": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "problemStatement",
+        "aim",
+        "technologies",
+        "features",
+        "developmentSteps",
+        "expectedOutcome",
+        "difficulty",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AgentMessage": {
+      "title": "AI Career Agent Message",
+      "description": "Conversational turn in the student's AI Career Agent history.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "content": { "type": "string", "minLength": 1, "maxLength": 8000 },
+        "suggestedActions": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "role", "content", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Root ownership and consent document for a student."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/StudentProfile" },
+      "description": "Isolated PII and onboarding profile document (docId = 'profile')."
+    },
+    "/users/{userId}/workspace/{docId}": {
+      "schema": { "$ref": "#/entities/CareerWorkspace" },
+      "description": "Career recommendations, active roadmap, learning progress, and resume state (docId = 'state')."
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/PortfolioProject" },
+      "description": "Student's saved and completed projects with optional GitHub repository links."
+    },
+    "/users/{userId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/AgentMessage" },
+      "description": "Student's persistent AI Career Agent conversation history."
+    }
+  }
+}

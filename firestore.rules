@@ -1,0 +1,274 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.uid == userId;
+    }
+
+    function isValidOptionalUrl(url) {
+      return url is string &&
+        url.size() <= 300 &&
+        (url == '' || url.matches('^https://[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}(/.*)?$'));
+    }
+
+    function isValidUserAccount(data, userId) {
+      return data.keys().hasAll(['ownerId', 'consentAccepted', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'consentAccepted', 'createdAt', 'updatedAt']) &&
+        data.ownerId is string &&
+        data.ownerId == userId &&
+        data.consentAccepted is bool &&
+        data.consentAccepted == true &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStudentProfile(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'consentAccepted', 'onboardingCompleted', 'fullName',
+          'country', 'state', 'preferredLanguage', 'educationLevel',
+          'branchOrDepartment', 'currentYear', 'academicInterests', 'favoriteSubjects',
+          'careerInterests', 'skills', 'dreamCareer', 'sixMonthGoal', 'mainGoal',
+          'dailyLearningTime', 'learningMethod', 'learningPace', 'difficultyLevel',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'consentAccepted', 'onboardingCompleted', 'fullName',
+          'ageRange', 'email', 'country', 'state', 'preferredLanguage',
+          'educationLevel', 'institutionName', 'branchOrDepartment', 'currentYear',
+          'academicInterests', 'favoriteSubjects', 'careerInterests', 'skills',
+          'dreamCareer', 'sixMonthGoal', 'mainGoal', 'dailyLearningTime',
+          'learningMethod', 'learningPace', 'difficultyLevel', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId is string && data.ownerId == userId &&
+        data.consentAccepted is bool && data.consentAccepted == true &&
+        data.onboardingCompleted is bool &&
+        data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120 &&
+        (!('ageRange' in data) || (data.ageRange is string && data.ageRange.size() <= 40)) &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+        data.country is string && data.country.size() >= 1 && data.country.size() <= 80 &&
+        data.state is string && data.state.size() >= 1 && data.state.size() <= 80 &&
+        data.preferredLanguage is string && data.preferredLanguage.size() >= 1 && data.preferredLanguage.size() <= 50 &&
+        data.educationLevel in ['Class 10', 'Intermediate', 'Diploma', 'Undergraduate', 'Postgraduate', 'Graduate'] &&
+        (!('institutionName' in data) || (data.institutionName is string && data.institutionName.size() <= 140)) &&
+        data.branchOrDepartment is string && data.branchOrDepartment.size() >= 1 && data.branchOrDepartment.size() <= 100 &&
+        data.currentYear is string && data.currentYear.size() >= 1 && data.currentYear.size() <= 50 &&
+        data.academicInterests is string && data.academicInterests.size() >= 1 && data.academicInterests.size() <= 300 &&
+        data.favoriteSubjects is string && data.favoriteSubjects.size() >= 1 && data.favoriteSubjects.size() <= 300 &&
+        data.careerInterests is list && data.careerInterests.size() >= 1 && data.careerInterests.size() <= 15 &&
+        data.careerInterests[0] is string &&
+        data.skills is list && data.skills.size() >= 1 && data.skills.size() <= 30 &&
+        data.skills[0] is map &&
+        data.dreamCareer is string && data.dreamCareer.size() >= 1 && data.dreamCareer.size() <= 120 &&
+        data.sixMonthGoal is string && data.sixMonthGoal.size() >= 1 && data.sixMonthGoal.size() <= 300 &&
+        data.mainGoal in [
+          'Get an internship', 'Get a placement', 'Build projects', 'Learn programming',
+          'Prepare for competitive exams', 'Start a business', 'Explore career options', 'Pursue higher education'
+        ] &&
+        data.dailyLearningTime is string && data.dailyLearningTime.size() >= 1 && data.dailyLearningTime.size() <= 50 &&
+        data.learningMethod is string && data.learningMethod.size() >= 1 && data.learningMethod.size() <= 80 &&
+        data.learningPace is string && data.learningPace.size() >= 1 && data.learningPace.size() <= 40 &&
+        data.difficultyLevel is string && data.difficultyLevel.size() >= 1 && data.difficultyLevel.size() <= 40 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCareerWorkspace(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'selectedCareerTitle', 'careerRecommendations', 'roadmap',
+          'completedTaskIds', 'learningProgress', 'resumeDraft', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'selectedCareerTitle', 'careerRecommendations', 'roadmap',
+          'completedTaskIds', 'learningProgress', 'resumeDraft', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId is string && data.ownerId == userId &&
+        data.selectedCareerTitle is string && data.selectedCareerTitle.size() <= 120 &&
+        data.careerRecommendations is list && data.careerRecommendations.size() <= 5 &&
+        data.roadmap is map && data.roadmap.keys().size() <= 20 &&
+        data.completedTaskIds is list && data.completedTaskIds.size() <= 200 &&
+        data.learningProgress is map && data.learningProgress.keys().size() <= 20 &&
+        data.resumeDraft is map && data.resumeDraft.keys().size() <= 20 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPortfolioProject(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'problemStatement', 'aim', 'technologies',
+          'features', 'developmentSteps', 'expectedOutcome', 'difficulty',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'title', 'problemStatement', 'aim', 'technologies',
+          'features', 'developmentSteps', 'expectedOutcome', 'difficulty',
+          'status', 'githubUrl', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId is string && data.ownerId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+        data.problemStatement is string && data.problemStatement.size() >= 1 && data.problemStatement.size() <= 600 &&
+        data.aim is string && data.aim.size() >= 1 && data.aim.size() <= 400 &&
+        data.technologies is list && data.technologies.size() >= 1 && data.technologies.size() <= 20 &&
+        data.technologies[0] is string &&
+        data.features is list && data.features.size() >= 1 && data.features.size() <= 20 &&
+        data.features[0] is string &&
+        data.developmentSteps is list && data.developmentSteps.size() >= 1 && data.developmentSteps.size() <= 25 &&
+        data.developmentSteps[0] is string &&
+        data.expectedOutcome is string && data.expectedOutcome.size() >= 1 && data.expectedOutcome.size() <= 400 &&
+        data.difficulty in ['Beginner', 'Intermediate', 'Advanced'] &&
+        data.status in ['Planned', 'In Progress', 'Completed'] &&
+        (!('githubUrl' in data) || isValidOptionalUrl(data.githubUrl)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAgentMessage(data, userId) {
+      return data.keys().hasAll(['ownerId', 'role', 'content', 'createdAt']) &&
+        data.keys().hasOnly(['ownerId', 'role', 'content', 'suggestedActions', 'createdAt']) &&
+        data.ownerId is string && data.ownerId == userId &&
+        data.role in ['user', 'assistant'] &&
+        data.content is string && data.content.size() >= 1 && data.content.size() <= 8000 &&
+        (!('suggestedActions' in data) || (data.suggestedActions is list && data.suggestedActions.size() <= 5)) &&
+        data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserAccount(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserAccount(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['consentAccepted', 'updatedAt']);
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId);
+
+      match /private/{docId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(docId) && docId == 'profile';
+        allow list: if false;
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(docId) &&
+          docId == 'profile' &&
+          isValidStudentProfile(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          existsAfter(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(docId) &&
+          docId == 'profile' &&
+          isValidStudentProfile(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'onboardingCompleted', 'fullName', 'ageRange', 'email', 'country',
+            'state', 'preferredLanguage', 'educationLevel', 'institutionName',
+            'branchOrDepartment', 'currentYear', 'academicInterests', 'favoriteSubjects',
+            'careerInterests', 'skills', 'dreamCareer', 'sixMonthGoal', 'mainGoal',
+            'dailyLearningTime', 'learningMethod', 'learningPace', 'difficultyLevel',
+            'updatedAt'
+          ]) &&
+          exists(/databases/$(database)/documents/users/$(userId));
+        allow delete: if isVerifiedOwner(userId) && isValidId(docId) && docId == 'profile';
+      }
+
+      match /workspace/{docId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(docId) && docId == 'state';
+        allow list: if false;
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(docId) &&
+          docId == 'state' &&
+          isValidCareerWorkspace(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          existsAfter(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(docId) &&
+          docId == 'state' &&
+          isValidCareerWorkspace(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['selectedCareerTitle', 'careerRecommendations', 'roadmap', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['completedTaskIds', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['learningProgress', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['resumeDraft', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'selectedCareerTitle', 'careerRecommendations', 'roadmap',
+              'completedTaskIds', 'learningProgress', 'resumeDraft', 'updatedAt'
+            ])
+          ) &&
+          exists(/databases/$(database)/documents/users/$(userId));
+        allow delete: if isVerifiedOwner(userId) && isValidId(docId) && docId == 'state';
+      }
+
+      match /projects/{projectId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(projectId);
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(projectId) &&
+          isValidPortfolioProject(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          existsAfter(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(projectId) &&
+          isValidPortfolioProject(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'githubUrl', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'problemStatement', 'aim', 'technologies',
+              'features', 'developmentSteps', 'expectedOutcome', 'difficulty',
+              'status', 'githubUrl', 'updatedAt'
+            ])
+          ) &&
+          exists(/databases/$(database)/documents/users/$(userId));
+        allow delete: if isVerifiedOwner(userId) && isValidId(projectId);
+      }
+
+      match /messages/{messageId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(messageId);
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(messageId) &&
+          isValidAgentMessage(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          existsAfter(/databases/$(database)/documents/users/$(userId));
+        allow update: if false;
+        allow delete: if isVerifiedOwner(userId) && isValidId(messageId);
+      }
+    }
+  }
+}

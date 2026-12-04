@@ -1,0 +1,6 @@
+{
+  "name": "CareerNova AI",
+  "description": "Personal AI Career Operating System guiding students from career discovery and personalized roadmaps to projects, verified opportunities, and interview readiness.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
