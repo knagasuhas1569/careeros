@@ -1,28 +1,50 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'motion/react';
-import { AgentView } from './components/AgentView';
 import { DashboardView } from './components/DashboardView';
-import { DiscoveryView } from './components/DiscoveryView';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { FuturisticBackground } from './components/FuturisticBackground';
-import { IdentityView } from './components/IdentityView';
-import { LearnView } from './components/LearnView';
-import { OnboardingWizard } from './components/OnboardingWizard';
-import { OpportunitiesView } from './components/OpportunitiesView';
+import { DashboardSkeleton, LoadingOrb } from './components/LoadingSystem';
 import { TIMING, TRANSITION_EASE, VisitedAnimationProvider } from './components/PageTransitions';
-import { ProjectsView } from './components/ProjectsView';
-import { RoadmapView } from './components/RoadmapView';
-import { SettingsView } from './components/SettingsView';
 import { SuccessProvider, useSuccessToast } from './components/SuccessToast';
 import { WelcomeScreen } from './components/WelcomeScreen';
-import { WorkspaceLayout, type NavModule } from './components/WorkspaceLayout';
+import { WorkspaceLayout } from './components/WorkspaceLayout';
 import {
   fetchOpportunities,
   generateCareerPlanApi,
   regenerateRoadmapApi,
   sendAgentMessageApi,
 } from './lib/api';
+import { createEmptyResumeDraft } from './lib/profile';
+import { MODULE_TITLES, moduleFromPathname, type NavModule } from './lib/routes';
+
+const OnboardingWizard = lazy(() =>
+  import('./components/OnboardingWizard').then((m) => ({ default: m.OnboardingWizard })),
+);
+const DiscoveryView = lazy(() =>
+  import('./components/DiscoveryView').then((m) => ({ default: m.DiscoveryView })),
+);
+const RoadmapView = lazy(() =>
+  import('./components/RoadmapView').then((m) => ({ default: m.RoadmapView })),
+);
+const LearnView = lazy(() =>
+  import('./components/LearnView').then((m) => ({ default: m.LearnView })),
+);
+const ProjectsView = lazy(() =>
+  import('./components/ProjectsView').then((m) => ({ default: m.ProjectsView })),
+);
+const OpportunitiesView = lazy(() =>
+  import('./components/OpportunitiesView').then((m) => ({ default: m.OpportunitiesView })),
+);
+const IdentityView = lazy(() =>
+  import('./components/IdentityView').then((m) => ({ default: m.IdentityView })),
+);
+const AgentView = lazy(() =>
+  import('./components/AgentView').then((m) => ({ default: m.AgentView })),
+);
+const SettingsView = lazy(() =>
+  import('./components/SettingsView').then((m) => ({ default: m.SettingsView })),
+);
 import { auth, signInWithGoogle, signOutUser } from './lib/firebase';
 import {
   clearAllLocalData,
@@ -56,43 +78,6 @@ import type {
   RoadmapTask,
   StudentProfile,
 } from './types/career';
-
-const MODULE_TITLES: Record<NavModule, string> = {
-  dashboard: 'Dashboard',
-  discovery: 'Career Discovery',
-  roadmap: 'Career Roadmap',
-  learn: 'Learn & Upskill',
-  projects: 'Build Projects',
-  opportunities: 'Opportunity Radar',
-  identity: 'Professional Identity',
-  agent: 'AI Career Agent',
-  settings: 'Settings & Privacy',
-};
-
-function moduleFromPathname(pathname: string): NavModule {
-  const clean = pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
-  if (clean in MODULE_TITLES) {
-    return clean as NavModule;
-  }
-  return 'dashboard';
-}
-
-function createEmptyResumeDraft(profile: StudentProfile, careerTitle: string): ResumeDraft {
-  return {
-    targetRole: careerTitle || profile.dreamCareer,
-    professionalSummary: `${profile.educationLevel} student in ${profile.branchOrDepartment} focused on ${careerTitle || profile.dreamCareer}.`,
-    skillsSummary: profile.skills
-      .filter((s) => s.level !== 'Not Started')
-      .map((s) => `${s.name} (${s.level})`)
-      .join(', '),
-    projectBullets: [],
-    resumeImprovements: [],
-    linkedinHeadline: `${profile.educationLevel} ${profile.branchOrDepartment} Student | Aspiring ${careerTitle || profile.dreamCareer}`,
-    professionalBio: '',
-    linkedinSuggestions: [],
-    interviewQuestions: [],
-  };
-}
 
 function AppContent() {
   const prefersReducedMotion = useReducedMotion();
@@ -526,15 +511,24 @@ function AppContent() {
                   signingIn={signingIn}
                 />
               ) : !profile || !workspace || editingProfile ? (
-                <OnboardingWizard
-                  key="onboarding-wizard"
-                  initialProfile={profile}
-                  userEmail={firebaseUser?.email}
-                  userName={firebaseUser?.displayName}
-                  isEditing={editingProfile}
-                  onCancelEdit={() => setEditingProfile(false)}
-                  onComplete={editingProfile ? handleEditProfileComplete : handleCompleteOnboarding}
-                />
+                <Suspense
+                  key="onboarding-suspense"
+                  fallback={
+                    <div className="min-h-screen flex items-center justify-center p-6">
+                      <LoadingOrb size="md" message="Loading Onboarding..." />
+                    </div>
+                  }
+                >
+                  <OnboardingWizard
+                    key="onboarding-wizard"
+                    initialProfile={profile}
+                    userEmail={firebaseUser?.email}
+                    userName={firebaseUser?.displayName}
+                    isEditing={editingProfile}
+                    onCancelEdit={() => setEditingProfile(false)}
+                    onComplete={editingProfile ? handleEditProfileComplete : handleCompleteOnboarding}
+                  />
+                </Suspense>
               ) : (
                 <motion.div
                   key="workspace-shell"
@@ -558,118 +552,120 @@ function AppContent() {
                     onSignIn={handleGoogleSignIn}
                     onSignOut={handleSignOut}
                   >
-                    {activeModule === 'dashboard' && (
-                      <DashboardView
-                        profile={profile}
-                        workspace={workspace}
-                        projects={projects}
-                        opportunities={opportunities}
-                        opportunitiesLoading={opportunitiesLoading}
-                        onToggleTask={handleToggleTask}
-                        onNavigate={navigateToModule}
-                        onAskAgentPrompt={(q) => {
-                          setPendingAgentPrompt(q);
-                          navigateToModule('agent');
-                        }}
-                      />
-                    )}
+                    <Suspense fallback={<DashboardSkeleton />}>
+                      {activeModule === 'dashboard' && (
+                        <DashboardView
+                          profile={profile}
+                          workspace={workspace}
+                          projects={projects}
+                          opportunities={opportunities}
+                          opportunitiesLoading={opportunitiesLoading}
+                          onToggleTask={handleToggleTask}
+                          onNavigate={navigateToModule}
+                          onAskAgentPrompt={(q) => {
+                            setPendingAgentPrompt(q);
+                            navigateToModule('agent');
+                          }}
+                        />
+                      )}
 
-                    {activeModule === 'discovery' && (
-                      <DiscoveryView
-                        profile={profile}
-                        recommendations={workspace.careerRecommendations}
-                        selectedCareerTitle={workspace.selectedCareerTitle}
-                        onSelectCareer={handleSelectCareer}
-                        onRefreshRecommendations={handleRefreshDiscovery}
-                      />
-                    )}
+                      {activeModule === 'discovery' && (
+                        <DiscoveryView
+                          profile={profile}
+                          recommendations={workspace.careerRecommendations}
+                          selectedCareerTitle={workspace.selectedCareerTitle}
+                          onSelectCareer={handleSelectCareer}
+                          onRefreshRecommendations={handleRefreshDiscovery}
+                        />
+                      )}
 
-                    {activeModule === 'roadmap' && (
-                      <RoadmapView
-                        profile={profile}
-                        roadmap={workspace.roadmap}
-                        completedTaskIds={workspace.completedTaskIds}
-                        completedMilestones={workspace.learningProgress.completedMilestones || []}
-                        onToggleTask={handleToggleTask}
-                        onToggleMilestone={handleToggleMilestone}
-                        onRegenerateRoadmap={handleSelectCareer}
-                      />
-                    )}
+                      {activeModule === 'roadmap' && (
+                        <RoadmapView
+                          profile={profile}
+                          roadmap={workspace.roadmap}
+                          completedTaskIds={workspace.completedTaskIds}
+                          completedMilestones={workspace.learningProgress.completedMilestones || []}
+                          onToggleTask={handleToggleTask}
+                          onToggleMilestone={handleToggleMilestone}
+                          onRegenerateRoadmap={handleSelectCareer}
+                        />
+                      )}
 
-                    {activeModule === 'learn' && (
-                      <LearnView
-                        profile={profile}
-                        learningProgress={workspace.learningProgress}
-                        onUpdateLearningProgress={handleUpdateLearningProgress}
-                      />
-                    )}
+                      {activeModule === 'learn' && (
+                        <LearnView
+                          profile={profile}
+                          learningProgress={workspace.learningProgress}
+                          onUpdateLearningProgress={handleUpdateLearningProgress}
+                        />
+                      )}
 
-                    {activeModule === 'projects' && (
-                      <ProjectsView
-                        profile={profile}
-                        selectedCareer={workspace.selectedCareerTitle}
-                        projects={projects}
-                        onSaveProject={handleSaveProject}
-                        onDeleteProject={handleDeleteProject}
-                      />
-                    )}
+                      {activeModule === 'projects' && (
+                        <ProjectsView
+                          profile={profile}
+                          selectedCareer={workspace.selectedCareerTitle}
+                          projects={projects}
+                          onSaveProject={handleSaveProject}
+                          onDeleteProject={handleDeleteProject}
+                        />
+                      )}
 
-                    {activeModule === 'opportunities' && (
-                      <OpportunitiesView
-                        profile={profile}
-                        opportunities={opportunities}
-                        loading={opportunitiesLoading}
-                      />
-                    )}
+                      {activeModule === 'opportunities' && (
+                        <OpportunitiesView
+                          profile={profile}
+                          opportunities={opportunities}
+                          loading={opportunitiesLoading}
+                        />
+                      )}
 
-                    {activeModule === 'identity' && (
-                      <IdentityView
-                        profile={profile}
-                        selectedCareer={workspace.selectedCareerTitle}
-                        projects={projects}
-                        completedTasksCount={workspace.completedTaskIds.length}
-                        resumeDraft={workspace.resumeDraft}
-                        onSaveResumeDraft={handleSaveResumeDraft}
-                      />
-                    )}
+                      {activeModule === 'identity' && (
+                        <IdentityView
+                          profile={profile}
+                          selectedCareer={workspace.selectedCareerTitle}
+                          projects={projects}
+                          completedTasksCount={workspace.completedTaskIds.length}
+                          resumeDraft={workspace.resumeDraft}
+                          onSaveResumeDraft={handleSaveResumeDraft}
+                        />
+                      )}
 
-                    {activeModule === 'agent' && (
-                      <AgentView
-                        profile={profile}
-                        selectedCareerTitle={workspace.selectedCareerTitle}
-                        messages={messages}
-                        pendingPrompt={pendingAgentPrompt}
-                        onClearPendingPrompt={() => setPendingAgentPrompt(null)}
-                        onSendMessage={handleSendAgentMessage}
-                        onConfirmAddTask={async (proposal) => {
-                          await handleConfirmAddTask(proposal);
-                          showSuccess('Your personalized roadmap is ready.');
-                        }}
-                        addedActionIds={addedActionIds}
-                      />
-                    )}
+                      {activeModule === 'agent' && (
+                        <AgentView
+                          profile={profile}
+                          selectedCareerTitle={workspace.selectedCareerTitle}
+                          messages={messages}
+                          pendingPrompt={pendingAgentPrompt}
+                          onClearPendingPrompt={() => setPendingAgentPrompt(null)}
+                          onSendMessage={handleSendAgentMessage}
+                          onConfirmAddTask={async (proposal) => {
+                            await handleConfirmAddTask(proposal);
+                            showSuccess('Your personalized roadmap is ready.');
+                          }}
+                          addedActionIds={addedActionIds}
+                        />
+                      )}
 
-                    {activeModule === 'settings' && (
-                      <SettingsView
-                        profile={profile}
-                        workspace={workspace}
-                        projects={projects}
-                        messages={messages}
-                        theme={theme}
-                        onToggleTheme={() => {
-                          setTheme((t) => (t === 'dark' ? 'light' : 'dark'));
-                          showSuccess('Changes saved successfully.');
-                        }}
-                        isSignedIn={isCloudVerified}
-                        userEmail={firebaseUser?.email || null}
-                        signingIn={signingIn}
-                        onEditProfile={() => setEditingProfile(true)}
-                        onUpdatePreferences={handleUpdatePreferences}
-                        onSignIn={handleGoogleSignIn}
-                        onSignOut={handleSignOut}
-                        onDeleteAllData={handleDeleteAllData}
-                      />
-                    )}
+                      {activeModule === 'settings' && (
+                        <SettingsView
+                          profile={profile}
+                          workspace={workspace}
+                          projects={projects}
+                          messages={messages}
+                          theme={theme}
+                          onToggleTheme={() => {
+                            setTheme((t) => (t === 'dark' ? 'light' : 'dark'));
+                            showSuccess('Changes saved successfully.');
+                          }}
+                          isSignedIn={isCloudVerified}
+                          userEmail={firebaseUser?.email || null}
+                          signingIn={signingIn}
+                          onEditProfile={() => setEditingProfile(true)}
+                          onUpdatePreferences={handleUpdatePreferences}
+                          onSignIn={handleGoogleSignIn}
+                          onSignOut={handleSignOut}
+                          onDeleteAllData={handleDeleteAllData}
+                        />
+                      )}
+                    </Suspense>
                   </WorkspaceLayout>
                 </motion.div>
               )}

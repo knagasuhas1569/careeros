@@ -36,6 +36,18 @@ function formatAiError(err: unknown): { status: number; message: string } {
         'Gemini API key is not configured on the server. Add GEMINI_API_KEY in Settings > Secrets to enable live AI generation.',
     };
   }
+  if (msg === 'AI_TIMEOUT') {
+    return {
+      status: 504,
+      message: 'The AI request took too long to respond. Please try again.',
+    };
+  }
+  if (msg.startsWith('INVALID_AI_RESPONSE')) {
+    return {
+      status: 502,
+      message: 'The AI returned an incomplete response format. Please try again.',
+    };
+  }
   if (msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED')) {
     return {
       status: 429,

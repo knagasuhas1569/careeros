@@ -146,3 +146,9 @@ export const roadmapRegenerateSchema = z.object({
 export function sanitizeText(input: string): string {
   return input.replace(/[<>]/g, '').trim();
 }
+
+export function isSafeHttpsUrl(input: string): boolean {
+  const trimmed = input.trim();
+  return /^https:\/\/[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(\/.*)?$/.test(trimmed);
+}
+

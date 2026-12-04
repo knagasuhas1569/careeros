@@ -349,6 +349,12 @@ export function OnboardingWizard({
       </ModalTransition>
 
       <div className="max-w-3xl mx-auto space-y-6">
+        <a
+          href="#onboarding-form"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-blue-600 focus:text-white focus:text-sm focus:font-semibold"
+        >
+          Skip to onboarding form
+        </a>
         {/* Header & Progress */}
         <header className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
@@ -361,7 +367,7 @@ export function OnboardingWizard({
           </div>
 
           <div className="flex items-center gap-4">
-            <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
+            <span className="text-xs font-mono tabular-nums text-slate-600 dark:text-slate-300">
               Step {step} of 7 · {progressPercent}%
             </span>
             {isEditing && onCancelEdit && (
@@ -405,13 +411,14 @@ export function OnboardingWizard({
                   <button
                     type="button"
                     disabled={stepNum > step}
+                    aria-current={active ? 'step' : undefined}
                     onClick={() => stepNum < step && goToStep(stepNum)}
                     className={`w-full text-left truncate py-1 transition-colors ${
                       active
-                        ? 'font-semibold text-blue-600 dark:text-blue-400'
+                        ? 'font-semibold text-blue-600 dark:text-cyan-400'
                         : done
-                          ? 'text-slate-700 dark:text-slate-300 hover:underline cursor-pointer'
-                          : 'text-slate-400 dark:text-slate-600 cursor-default'
+                          ? 'text-slate-700 dark:text-slate-200 hover:underline cursor-pointer'
+                          : 'text-slate-500 dark:text-slate-400 cursor-default'
                     }`}
                   >
                     {stepNum}. {title}
@@ -423,7 +430,10 @@ export function OnboardingWizard({
         </nav>
 
         {/* Form Card */}
-        <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800/90 bg-white/90 dark:bg-[#090F20]/82 backdrop-blur-md p-6 sm:p-8 shadow-sm overflow-hidden">
+        <main
+          id="onboarding-form"
+          className="rounded-2xl border border-slate-200/90 dark:border-slate-800/90 bg-white/90 dark:bg-[#090F20]/82 backdrop-blur-md p-6 sm:p-8 shadow-sm overflow-hidden"
+        >
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={`onboarding-step-${step}`}
@@ -475,7 +485,7 @@ export function OnboardingWizard({
 
                 <div>
                   <label htmlFor="ageRange" className="block text-sm font-medium mb-1.5">
-                    Age range <span className="text-xs text-slate-500">(Optional)</span>
+                    Age range <span className="text-xs text-slate-600 dark:text-slate-400">(Optional)</span>
                   </label>
                   <select
                     id="ageRange"
@@ -494,7 +504,7 @@ export function OnboardingWizard({
 
                 <div>
                   <label htmlFor="email" className="block text-sm font-medium mb-1.5">
-                    Email address <span className="text-xs text-slate-500">(Optional)</span>
+                    Email address <span className="text-xs text-slate-600 dark:text-slate-400">(Optional)</span>
                   </label>
                   <input
                     id="email"
@@ -524,9 +534,11 @@ export function OnboardingWizard({
                     onChange={(e) => updateField('country', e.target.value)}
                     placeholder="e.g., India, United States"
                     aria-invalid={Boolean(errors.country)}
+                    aria-describedby={errors.country ? 'err-country' : undefined}
                     className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
                   />
                   <AnimatedAlert
+                    id="err-country"
                     message={errors.country}
                     className="mt-1.5 text-xs text-rose-500"
                   />
@@ -543,9 +555,11 @@ export function OnboardingWizard({
                     onChange={(e) => updateField('state', e.target.value)}
                     placeholder="e.g., Telangana, California"
                     aria-invalid={Boolean(errors.state)}
+                    aria-describedby={errors.state ? 'err-state' : undefined}
                     className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
                   />
                   <AnimatedAlert
+                    id="err-state"
                     message={errors.state}
                     className="mt-1.5 text-xs text-rose-500"
                   />
@@ -585,10 +599,10 @@ export function OnboardingWizard({
               </div>
 
               <div className="space-y-5">
-                <div>
-                  <span className="block text-sm font-medium mb-2">
+                <fieldset>
+                  <legend className="block text-sm font-medium mb-2">
                     Current education level <span className="text-rose-500">*</span>
-                  </span>
+                  </legend>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                     {EDUCATION_LEVELS.map((level) => {
                       const selected = form.educationLevel === level;
@@ -609,12 +623,12 @@ export function OnboardingWizard({
                       );
                     })}
                   </div>
-                </div>
+                </fieldset>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div>
                     <label htmlFor="institutionName" className="block text-sm font-medium mb-1.5">
-                      College or school name <span className="text-xs text-slate-500">(Optional)</span>
+                      College or school name <span className="text-xs text-slate-600 dark:text-slate-400">(Optional)</span>
                     </label>
                     <input
                       id="institutionName"
@@ -637,9 +651,11 @@ export function OnboardingWizard({
                       onChange={(e) => updateField('currentYear', e.target.value)}
                       placeholder="e.g., 2nd Year, Class 10, Final Year"
                       aria-invalid={Boolean(errors.currentYear)}
+                      aria-describedby={errors.currentYear ? 'err-currentYear' : undefined}
                       className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
                     />
                     <AnimatedAlert
+                      id="err-currentYear"
                       message={errors.currentYear}
                       className="mt-1.5 text-xs text-rose-500"
                     />
@@ -657,9 +673,11 @@ export function OnboardingWizard({
                     onChange={(e) => updateField('branchOrDepartment', e.target.value)}
                     placeholder="e.g., Computer Science, MPC, ECE, Mechanical, Commerce"
                     aria-invalid={Boolean(errors.branchOrDepartment)}
+                    aria-describedby={errors.branchOrDepartment ? 'err-branch' : undefined}
                     className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
                   />
                   <AnimatedAlert
+                    id="err-branch"
                     message={errors.branchOrDepartment}
                     className="mt-1.5 text-xs text-rose-500"
                   />
@@ -676,9 +694,11 @@ export function OnboardingWizard({
                     onChange={(e) => updateField('academicInterests', e.target.value)}
                     placeholder="e.g., Algorithms, Embedded systems, Applied mathematics, Product design"
                     aria-invalid={Boolean(errors.academicInterests)}
+                    aria-describedby={errors.academicInterests ? 'err-academicInterests' : undefined}
                     className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
                   />
                   <AnimatedAlert
+                    id="err-academicInterests"
                     message={errors.academicInterests}
                     className="mt-1.5 text-xs text-rose-500"
                   />
@@ -695,9 +715,11 @@ export function OnboardingWizard({
                     onChange={(e) => updateField('favoriteSubjects', e.target.value)}
                     placeholder="e.g., Mathematics, Physics, Data Structures, Economics"
                     aria-invalid={Boolean(errors.favoriteSubjects)}
+                    aria-describedby={errors.favoriteSubjects ? 'err-favoriteSubjects' : undefined}
                     className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
                   />
                   <AnimatedAlert
+                    id="err-favoriteSubjects"
                     message={errors.favoriteSubjects}
                     className="mt-1.5 text-xs text-rose-500"
                   />
@@ -745,6 +767,12 @@ export function OnboardingWizard({
                     type="text"
                     value={customInterest}
                     onChange={(e) => setCustomInterest(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        addCustomInterest();
+                      }
+                    }}
                     placeholder="Add a custom career interest (e.g., Robotics, FinTech)"
                     aria-label="Custom career interest"
                     className="flex-1 px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
@@ -819,6 +847,12 @@ export function OnboardingWizard({
                   type="text"
                   value={customSkillName}
                   onChange={(e) => setCustomSkillName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      addCustomSkill();
+                    }
+                  }}
                   placeholder="Add another skill (e.g., React, Figma, CAD, Public Speaking)"
                   aria-label="Add another skill"
                   className="flex-1 px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
@@ -857,9 +891,11 @@ export function OnboardingWizard({
                     onChange={(e) => updateField('dreamCareer', e.target.value)}
                     placeholder="e.g., Full-Stack Software Engineer, AI Researcher, Civil Services, Startup Founder"
                     aria-invalid={Boolean(errors.dreamCareer)}
+                    aria-describedby={errors.dreamCareer ? 'err-dreamCareer' : undefined}
                     className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
                   />
                   <AnimatedAlert
+                    id="err-dreamCareer"
                     message={errors.dreamCareer}
                     className="mt-1.5 text-xs text-rose-500"
                   />
@@ -876,18 +912,20 @@ export function OnboardingWizard({
                     onChange={(e) => updateField('sixMonthGoal', e.target.value)}
                     placeholder="e.g., Master Python and Data Structures, ship 2 portfolio projects on GitHub, and qualify for summer internships."
                     aria-invalid={Boolean(errors.sixMonthGoal)}
+                    aria-describedby={errors.sixMonthGoal ? 'err-sixMonthGoal' : undefined}
                     className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
                   />
                   <AnimatedAlert
+                    id="err-sixMonthGoal"
                     message={errors.sixMonthGoal}
                     className="mt-1.5 text-xs text-rose-500"
                   />
                 </div>
 
-                <div>
-                  <span className="block text-sm font-medium mb-2">
+                <fieldset>
+                  <legend className="block text-sm font-medium mb-2">
                     What is your main goal right now? <span className="text-rose-500">*</span>
-                  </span>
+                  </legend>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {MAIN_GOALS.map((goal) => {
                       const active = form.mainGoal === goal;
@@ -908,7 +946,7 @@ export function OnboardingWizard({
                       );
                     })}
                   </div>
-                </div>
+                </fieldset>
               </div>
             </section>
           )}
@@ -1191,7 +1229,7 @@ export function OnboardingWizard({
               </AnimatedButton>
             )}
           </div>
-        </div>
+        </main>
       </div>
     </motion.div>
   );

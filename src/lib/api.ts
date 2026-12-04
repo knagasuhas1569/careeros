@@ -12,6 +12,21 @@ import type {
   StudentProfile,
 } from '../types/career';
 
+const DEFAULT_AI_TIMEOUT_MS = 50_000;
+const SHORT_TIMEOUT_MS = 10_000;
+
+export class ApiError extends Error {
+  status?: number;
+  constructor(message: string, status?: number) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
+/** Tracks identical in-flight POST requests to prevent duplicate API/Gemini calls on rapid clicks. */
+const inFlightRequests = new Map<string, Promise<unknown>>();
+
 async function authHeaders(): Promise<Record<string, string>> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -28,35 +43,117 @@ async function authHeaders(): Promise<Record<string, string>> {
   return headers;
 }
 
-async function postJson<T>(url: string, body: unknown): Promise<T> {
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: await authHeaders(),
-    body: JSON.stringify(body),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(
-      typeof data.error === 'string'
-        ? data.error
-        : `Request failed with status ${res.status}.`,
-    );
+export function normalizeNetworkError(err: unknown): ApiError {
+  if (err instanceof ApiError) return err;
+  if (err instanceof DOMException && err.name === 'AbortError') {
+    return new ApiError('Request timed out. Please check your connection and try again.', 504);
   }
-  return data as T;
+  if (err instanceof Error) {
+    if (err.name === 'AbortError') {
+      return new ApiError('Request timed out. Please check your connection and try again.', 504);
+    }
+    if (
+      (typeof navigator !== 'undefined' && navigator.onLine === false) ||
+      err.message.toLowerCase().includes('failed to fetch') ||
+      err.message.toLowerCase().includes('networkerror')
+    ) {
+      return new ApiError('Network connection unavailable. Please check your internet and try again.');
+    }
+    return new ApiError(err.message);
+  }
+  return new ApiError('An unexpected network error occurred.');
+}
+
+async function fetchWithTimeout(
+  input: RequestInfo | URL,
+  init: RequestInit,
+  timeoutMs: number,
+): Promise<Response> {
+  const controller = new AbortController();
+  const externalSignal = init.signal;
+
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort();
+    } else {
+      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+  }
+
+  const timer = globalThis.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } catch (err) {
+    throw normalizeNetworkError(err);
+  } finally {
+    globalThis.clearTimeout(timer);
+    externalSignal?.removeEventListener('abort', onExternalAbort);
+  }
+}
+
+export async function postJson<T>(
+  url: string,
+  body: unknown,
+  options?: { timeoutMs?: number; signal?: AbortSignal },
+): Promise<T> {
+  const serializedBody = JSON.stringify(body);
+  const requestKey = `${url}:${serializedBody}`;
+
+  const existing = inFlightRequests.get(requestKey) as Promise<T> | undefined;
+  if (existing) {
+    return existing;
+  }
+
+  const run = (async (): Promise<T> => {
+    const res = await fetchWithTimeout(
+      url,
+      {
+        method: 'POST',
+        headers: await authHeaders(),
+        body: serializedBody,
+        signal: options?.signal,
+      },
+      options?.timeoutMs ?? DEFAULT_AI_TIMEOUT_MS,
+    );
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const errorMessage =
+        typeof data.error === 'string'
+          ? data.error
+          : res.status === 429
+            ? 'Rate limit reached. Please wait a moment and try again.'
+            : `Request failed with status ${res.status}.`;
+      throw new ApiError(errorMessage, res.status);
+    }
+    return data as T;
+  })();
+
+  inFlightRequests.set(requestKey, run);
+  try {
+    return await run;
+  } finally {
+    inFlightRequests.delete(requestKey);
+  }
 }
 
 export async function fetchHealth(): Promise<{ ok: boolean; aiConfigured: boolean }> {
-  const res = await fetch('/api/health');
-  if (!res.ok) {
+  try {
+    const res = await fetchWithTimeout('/api/health', { method: 'GET' }, SHORT_TIMEOUT_MS);
+    if (!res.ok) {
+      return { ok: false, aiConfigured: false };
+    }
+    return res.json();
+  } catch {
     return { ok: false, aiConfigured: false };
   }
-  return res.json();
 }
 
 export async function fetchOpportunities(): Promise<OpportunityItem[]> {
-  const res = await fetch('/api/opportunities');
+  const res = await fetchWithTimeout('/api/opportunities', { method: 'GET' }, SHORT_TIMEOUT_MS);
   if (!res.ok) {
-    throw new Error('Unable to load opportunities directory.');
+    throw new ApiError('Unable to load opportunities directory.', res.status);
   }
   const data = (await res.json()) as { opportunities: OpportunityItem[] };
   return data.opportunities;

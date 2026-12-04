@@ -61,6 +61,7 @@ export function AgentView({
     try {
       await onSendMessage(clean);
     } catch (err) {
+      setInput(clean);
       setError(err instanceof Error ? err.message : 'Unable to reach AI Career Agent.');
     } finally {
       setSending(false);
@@ -77,7 +78,7 @@ export function AgentView({
           </div>
           <div>
             <h1 className="font-display text-base font-bold">AI Career Agent</h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-slate-600 dark:text-slate-300">
               Grounded in {profile.fullName.split(' ')[0]}&apos;s saved profile · Track: {selectedCareerTitle || profile.dreamCareer}
             </p>
           </div>
@@ -85,7 +86,12 @@ export function AgentView({
       </div>
 
       {/* Chat Thread */}
-      <div className="flex-1 overflow-y-auto p-6 space-y-5">
+      <div
+        role="log"
+        aria-label="AI Career Agent conversation"
+        aria-live="polite"
+        className="flex-1 overflow-y-auto p-6 space-y-5"
+      >
         {messages.length === 0 ? (
           <motion.div
             initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}

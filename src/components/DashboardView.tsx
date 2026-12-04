@@ -11,13 +11,14 @@ import {
   StaggerItem,
   TRANSITION_EASE,
 } from './PageTransitions';
+import { computeProfileCompletion } from '../lib/profile';
+import type { NavModule } from '../lib/routes';
 import type {
   CareerWorkspace,
   OpportunityItem,
   PortfolioProject,
   StudentProfile,
 } from '../types/career';
-import type { NavModule } from './WorkspaceLayout';
 
 interface DashboardViewProps {
   profile: StudentProfile;
@@ -30,28 +31,7 @@ interface DashboardViewProps {
   onAskAgentPrompt: (prompt: string) => void;
 }
 
-function computeProfileCompletion(profile: StudentProfile): number {
-  const fields = [
-    profile.fullName,
-    profile.country,
-    profile.state,
-    profile.preferredLanguage,
-    profile.educationLevel,
-    profile.branchOrDepartment,
-    profile.currentYear,
-    profile.academicInterests,
-    profile.favoriteSubjects,
-    profile.careerInterests.length > 0 ? 'ok' : '',
-    profile.skills.some((s) => s.level !== 'Not Started') ? 'ok' : '',
-    profile.dreamCareer,
-    profile.sixMonthGoal,
-    profile.ageRange || '',
-    profile.email || '',
-    profile.institutionName || '',
-  ];
-  const filled = fields.filter((f) => String(f).trim().length > 0).length;
-  return Math.round((filled / fields.length) * 100);
-}
+
 
 export function DashboardView({
   profile,
@@ -223,7 +203,7 @@ export function DashboardView({
               </div>
 
               {todaysTasks.length === 0 ? (
-                <p className="text-sm text-slate-500 py-4">
+                <p className="text-sm text-slate-600 dark:text-slate-300 py-4">
                   No tasks generated yet. Visit Career Roadmap to generate tasks.
                 </p>
               ) : (

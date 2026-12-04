@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Download, Edit3, LogIn, LogOut, Moon, Save, ShieldCheck, Sun, Trash2 } from 'lucide-react';
 import {
@@ -63,6 +63,18 @@ export function SettingsView({
   const [learningPace, setLearningPace] = useState(profile.learningPace);
   const [difficultyLevel, setDifficultyLevel] = useState(profile.difficultyLevel);
   const [preferredLanguage, setPreferredLanguage] = useState(profile.preferredLanguage);
+
+  useEffect(() => {
+    setDailyLearningTime(profile.dailyLearningTime);
+    setLearningPace(profile.learningPace);
+    setDifficultyLevel(profile.difficultyLevel);
+    setPreferredLanguage(profile.preferredLanguage);
+  }, [
+    profile.dailyLearningTime,
+    profile.learningPace,
+    profile.difficultyLevel,
+    profile.preferredLanguage,
+  ]);
 
   const handleSavePreferences = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -153,13 +165,13 @@ export function SettingsView({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-slate-100 dark:border-slate-800 text-sm">
               <div>
-                <p className="text-xs text-slate-500">Location &amp; Language</p>
+                <p className="text-xs text-slate-600 dark:text-slate-400">Location &amp; Language</p>
                 <p className="font-medium mt-0.5">
                   {profile.state}, {profile.country} · {profile.preferredLanguage}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-slate-500">Dream Career &amp; Goal</p>
+                <p className="text-xs text-slate-600 dark:text-slate-400">Dream Career &amp; Goal</p>
                 <p className="font-medium mt-0.5">
                   {profile.dreamCareer} · {profile.mainGoal}
                 </p>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { CheckCircle2, CheckSquare, RefreshCw, Square } from 'lucide-react';
 import { LoadingOrb, SkeletonLoader } from './LoadingSystem';
@@ -39,6 +39,10 @@ export function RoadmapView({
   const [customCareer, setCustomCareer] = useState(roadmap.careerTitle);
   const [regenerating, setRegenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setCustomCareer(roadmap.careerTitle);
+  }, [roadmap.careerTitle]);
 
   const totalTasks = roadmap.dailyTasks.length;
   const completedCount = roadmap.dailyTasks.filter((t) => completedTaskIds.includes(t.id)).length;
@@ -187,18 +191,24 @@ export function RoadmapView({
             <AnimatedCard interactive={false} className="lg:col-span-2 p-6 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <h2 className="font-display text-lg font-semibold">Actionable Daily Tasks</h2>
-                <div className="flex flex-wrap gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800/80">
+                <div
+                  role="tablist"
+                  aria-label="Filter tasks by roadmap phase"
+                  className="flex flex-wrap gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800/80"
+                >
                   {PHASES.map((phase) => {
                     const active = phaseFilter === phase;
                     return (
                       <button
                         key={phase}
                         type="button"
+                        role="tab"
+                        aria-selected={active}
                         onClick={() => setPhaseFilter(phase)}
                         className={`relative px-3 py-1 rounded-md text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
                           active
                             ? 'text-slate-900 dark:text-white'
-                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                            : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                         }`}
                       >
                         {active && (
@@ -225,7 +235,7 @@ export function RoadmapView({
                   transition={{ duration: 0.22, ease: TRANSITION_EASE }}
                 >
                   {filteredTasks.length === 0 ? (
-                    <p className="text-sm text-slate-500 py-6">No tasks in this phase filter.</p>
+                    <p className="text-sm text-slate-600 dark:text-slate-300 py-6">No tasks in this phase filter.</p>
                   ) : (
                     <div className="divide-y divide-slate-200 dark:divide-slate-800">
                       {filteredTasks.map((task) => {
@@ -325,7 +335,7 @@ export function RoadmapView({
                               className={`inline-flex items-center gap-1 text-[11px] font-medium ${
                                 achieved
                                   ? 'text-emerald-600 dark:text-emerald-400'
-                                  : 'text-slate-400 group-hover:text-blue-500 dark:group-hover:text-cyan-300'
+                                  : 'text-slate-600 dark:text-slate-300 group-hover:text-blue-600 dark:group-hover:text-cyan-300'
                               }`}
                             >
                               <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ExternalLink, Radar, Sparkles } from 'lucide-react';
 import { matchOpportunitiesApi } from '../lib/api';
+import { isSafeHttpsUrl } from '../lib/validation';
 import { AILoadingIndicator, SkeletonLoader } from './LoadingSystem';
 import {
   AnimatedAlert,
@@ -117,18 +118,24 @@ export function OpportunitiesView({
 
       {/* Category Filter Tabs & Sort */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800/70 w-fit">
+        <div
+          role="tablist"
+          aria-label="Filter opportunities by category"
+          className="flex flex-wrap gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800/70 w-fit"
+        >
           {CATEGORIES.map((cat) => {
             const active = categoryFilter === cat;
             return (
               <button
                 key={cat}
                 type="button"
+                role="tab"
+                aria-selected={active}
                 onClick={() => setCategoryFilter(cat)}
                 className={`relative px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
                   active
                     ? 'text-slate-900 dark:text-white'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 {active && (
@@ -240,15 +247,21 @@ export function OpportunitiesView({
                   </div>
 
                   <div className="pt-2">
-                    <a
-                      href={opp.officialUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 dark:text-cyan-400 hover:underline group-hover:translate-x-0.5 transition-transform duration-200"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-                      Visit Official Portal
-                    </a>
+                    {isSafeHttpsUrl(opp.officialUrl) ? (
+                      <a
+                        href={opp.officialUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 dark:text-cyan-400 hover:underline group-hover:translate-x-0.5 transition-transform duration-200"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                        Visit Official Portal
+                      </a>
+                    ) : (
+                      <span className="text-xs text-slate-600 dark:text-slate-400">
+                        Official URL unavailable
+                      </span>
+                    )}
                   </div>
                 </motion.article>
               );

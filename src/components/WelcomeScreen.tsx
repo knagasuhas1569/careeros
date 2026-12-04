@@ -287,7 +287,7 @@ export function WelcomeScreen({
         </motion.div>
       </section>
 
-      <footer className="relative z-10 max-w-6xl w-full mx-auto px-6 py-5 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
+      <footer className="relative z-10 max-w-6xl w-full mx-auto px-6 py-5 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-300">
         <span>Your Personal AI Career Operating System</span>
         <span>Accessible · Privacy-first</span>
       </footer>

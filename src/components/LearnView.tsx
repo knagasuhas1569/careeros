@@ -281,7 +281,7 @@ export function LearnView({
                 )}
               </div>
             ) : (
-              <p className="text-sm text-slate-500">Click Refresh Analysis to compute your skill gap report.</p>
+              <p className="text-sm text-slate-600 dark:text-slate-300">Click Refresh Analysis to compute your skill gap report.</p>
             )}
           </AnimatedCard>
         </StaggerItem>
@@ -497,11 +497,11 @@ export function LearnView({
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
                     <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
-                      <p className="text-slate-500 mb-1">Sample Input</p>
+                      <p className="text-slate-600 dark:text-slate-400 mb-1">Sample Input</p>
                       <p>{challenge.sampleInput}</p>
                     </div>
                     <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
-                      <p className="text-slate-500 mb-1">Expected Output</p>
+                      <p className="text-slate-600 dark:text-slate-400 mb-1">Expected Output</p>
                       <p>{challenge.sampleOutput}</p>
                     </div>
                   </div>

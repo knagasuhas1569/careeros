@@ -374,18 +374,24 @@ export function ProjectsView({
           <div className="flex flex-wrap items-center gap-2.5">
             {projects.length > 0 && (
               <>
-                <div className="flex flex-wrap gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800/70">
+                <div
+                  role="tablist"
+                  aria-label="Filter projects by status"
+                  className="flex flex-wrap gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800/70"
+                >
                   {(['All', 'Planned', 'In Progress', 'Completed'] as const).map((status) => {
                     const active = statusFilter === status;
                     return (
                       <button
                         key={status}
                         type="button"
+                        role="tab"
+                        aria-selected={active}
                         onClick={() => setStatusFilter(status)}
                         className={`relative px-2.5 py-1 rounded-md text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
                           active
                             ? 'text-slate-900 dark:text-white'
-                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                            : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                         }`}
                       >
                         {active && (
@@ -678,7 +684,7 @@ export function ProjectsView({
                                 {proj.githubUrl}
                               </a>
                             ) : (
-                              <span className="text-slate-500">No GitHub repository linked yet</span>
+                              <span className="text-slate-600 dark:text-slate-400">No GitHub repository linked yet</span>
                             )}
                           </div>
                           <button

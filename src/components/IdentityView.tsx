@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { jsPDF } from 'jspdf';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Download, Save, Sparkles } from 'lucide-react';
@@ -33,6 +33,7 @@ export function IdentityView({
   onSaveResumeDraft,
 }: IdentityViewProps) {
   const prefersReducedMotion = useReducedMotion();
+  const [draft, setDraft] = useState<ResumeDraft>(resumeDraft);
   const [targetRole, setTargetRole] = useState(
     resumeDraft.targetRole || selectedCareer || profile.dreamCareer,
   );
@@ -40,6 +41,31 @@ export function IdentityView({
   const [savingDraft, setSavingDraft] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'resume' | 'linkedin' | 'interview'>('resume');
+  const debounceTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    setDraft(resumeDraft);
+    setTargetRole(resumeDraft.targetRole || selectedCareer || profile.dreamCareer);
+  }, [resumeDraft, selectedCareer, profile.dreamCareer]);
+
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current) {
+        window.clearTimeout(debounceTimerRef.current);
+      }
+    };
+  }, []);
+
+  const updateDraftField = <K extends keyof ResumeDraft>(key: K, value: ResumeDraft[K]) => {
+    const nextDraft = { ...draft, [key]: value };
+    setDraft(nextDraft);
+    if (debounceTimerRef.current) {
+      window.clearTimeout(debounceTimerRef.current);
+    }
+    debounceTimerRef.current = window.setTimeout(() => {
+      void onSaveResumeDraft(nextDraft);
+    }, 900);
+  };
 
   const handleGenerate = async () => {
     setError(null);
@@ -59,6 +85,7 @@ export function IdentityView({
         mode: 'all',
         targetRole: targetRole.trim() || selectedCareer,
       });
+      setDraft(res.identity);
       await onSaveResumeDraft(res.identity, 'Your progress has been updated.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to generate professional identity assets.');
@@ -68,10 +95,14 @@ export function IdentityView({
   };
 
   const handleExplicitSave = async () => {
+    if (debounceTimerRef.current) {
+      window.clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
     setError(null);
     setSavingDraft(true);
     try {
-      await onSaveResumeDraft(resumeDraft, 'Changes saved successfully.');
+      await onSaveResumeDraft({ ...draft, targetRole: targetRole.trim() || draft.targetRole }, 'Changes saved successfully.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to save draft.');
     } finally {
@@ -104,7 +135,7 @@ export function IdentityView({
     const contactParts = [
       `${profile.state}, ${profile.country}`,
       profile.email || '',
-      `Target Role: ${resumeDraft.targetRole || targetRole}`,
+      `Target Role: ${draft.targetRole || targetRole}`,
     ].filter(Boolean);
     addWrappedText(contactParts.join('  |  '), 10, false, 18);
 
@@ -115,7 +146,7 @@ export function IdentityView({
 
     addWrappedText('PROFESSIONAL SUMMARY', 11, true, 16);
     addWrappedText(
-      resumeDraft.professionalSummary ||
+      draft.professionalSummary ||
         `${profile.educationLevel} student in ${profile.branchOrDepartment} building toward ${targetRole}.`,
       10,
       false,
@@ -138,7 +169,7 @@ export function IdentityView({
 
     addWrappedText('SKILLS', 11, true, 16);
     const activeSkillsText =
-      resumeDraft.skillsSummary ||
+      draft.skillsSummary ||
       profile.skills
         .filter((s) => s.level !== 'Not Started')
         .map((s) => `${s.name} (${s.level})`)
@@ -238,7 +269,11 @@ export function IdentityView({
       )}
 
       {/* Sub-navigation Tabs */}
-      <div className="flex gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800/70 w-fit">
+      <div
+        role="tablist"
+        aria-label="Professional identity sections"
+        className="flex gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800/70 w-fit"
+      >
         {(
           [
             { id: 'resume', label: 'Resume Builder' },
@@ -251,11 +286,13 @@ export function IdentityView({
             <button
               key={tab.id}
               type="button"
+              role="tab"
+              aria-selected={active}
               onClick={() => setActiveTab(tab.id)}
               className={`relative px-3.5 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
                 active
                   ? 'text-slate-900 dark:text-white'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               {active && (
@@ -298,37 +335,33 @@ export function IdentityView({
                 <textarea
                   id="resume-summary"
                   rows={3}
-                  value={resumeDraft.professionalSummary}
-                  onChange={(e) =>
-                    onSaveResumeDraft({ ...resumeDraft, professionalSummary: e.target.value })
-                  }
+                  value={draft.professionalSummary}
+                  onChange={(e) => updateDraftField('professionalSummary', e.target.value)}
                   placeholder="Click Generate Assets above or write your career summary..."
                   className="w-full p-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
                 />
               </div>
 
               <div className="space-y-2">
-                <label htmlFor="skills-summary" className="block text-xs font-semibold text-slate-500 dark:text-slate-400">
+                <label htmlFor="skills-summary" className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
                   Skills Summary (Editable)
                 </label>
                 <textarea
                   id="skills-summary"
                   rows={2}
-                  value={resumeDraft.skillsSummary}
-                  onChange={(e) =>
-                    onSaveResumeDraft({ ...resumeDraft, skillsSummary: e.target.value })
-                  }
+                  value={draft.skillsSummary}
+                  onChange={(e) => updateDraftField('skillsSummary', e.target.value)}
                   placeholder="Technical and soft skills from your profile..."
                   className="w-full p-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
                 />
               </div>
 
               <div className="space-y-2">
-                <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                <h3 className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                   Saved Project Portfolio ({projects.length})
                 </h3>
                 {projects.length === 0 ? (
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-600 dark:text-slate-400">
                     Save projects in Build Projects to automatically include them in your PDF resume.
                   </p>
                 ) : (
@@ -336,7 +369,7 @@ export function IdentityView({
                     {projects.map((p) => (
                       <li key={p.id} className="p-3 rounded-lg border border-slate-200 dark:border-slate-800">
                         <p className="font-semibold">
-                          {p.title} · <span className="font-normal text-xs text-slate-500">{p.status}</span>
+                          {p.title} · <span className="font-normal text-xs text-slate-600 dark:text-slate-400">{p.status}</span>
                         </p>
                         <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">{p.expectedOutcome}</p>
                       </li>
@@ -348,13 +381,13 @@ export function IdentityView({
 
             <AnimatedCard className="p-6 space-y-4">
               <h2 className="font-display text-lg font-semibold">Resume Improvement Tips</h2>
-              {resumeDraft.resumeImprovements.length === 0 ? (
-                <p className="text-sm text-slate-500">
+              {draft.resumeImprovements.length === 0 ? (
+                <p className="text-sm text-slate-600 dark:text-slate-400">
                   Click &quot;Generate Assets&quot; to receive tailored suggestions based on your actual profile and projects.
                 </p>
               ) : (
                 <ul className="space-y-2.5 text-sm text-slate-600 dark:text-slate-300">
-                  {resumeDraft.resumeImprovements.map((tip) => (
+                  {draft.resumeImprovements.map((tip) => (
                     <li key={tip}>· {tip}</li>
                   ))}
                 </ul>
@@ -373,46 +406,42 @@ export function IdentityView({
           >
             <AnimatedCard interactive={false} className="p-6 sm:p-8 space-y-6">
               <div className="space-y-2">
-                <label htmlFor="linkedin-headline" className="block text-xs font-semibold text-slate-500 dark:text-slate-400">
+                <label htmlFor="linkedin-headline" className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
                   LinkedIn Headline
                 </label>
                 <input
                   id="linkedin-headline"
                   type="text"
-                  value={resumeDraft.linkedinHeadline}
-                  onChange={(e) =>
-                    onSaveResumeDraft({ ...resumeDraft, linkedinHeadline: e.target.value })
-                  }
+                  value={draft.linkedinHeadline}
+                  onChange={(e) => updateDraftField('linkedinHeadline', e.target.value)}
                   placeholder="Click Generate Assets to draft your headline..."
                   className="w-full p-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
                 />
               </div>
 
               <div className="space-y-2">
-                <label htmlFor="professional-bio" className="block text-xs font-semibold text-slate-500 dark:text-slate-400">
+                <label htmlFor="professional-bio" className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
                   Professional Bio / About Section
                 </label>
                 <textarea
                   id="professional-bio"
                   rows={5}
-                  value={resumeDraft.professionalBio}
-                  onChange={(e) =>
-                    onSaveResumeDraft({ ...resumeDraft, professionalBio: e.target.value })
-                  }
+                  value={draft.professionalBio}
+                  onChange={(e) => updateDraftField('professionalBio', e.target.value)}
                   placeholder="Your grounded student story, interests, and 6-month direction..."
                   className="w-full p-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
                 />
               </div>
 
               <div className="space-y-2">
-                <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                <h3 className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                   LinkedIn Optimization Checklist
                 </h3>
-                {resumeDraft.linkedinSuggestions.length === 0 ? (
-                  <p className="text-xs text-slate-500">Generate assets to view LinkedIn recommendations.</p>
+                {draft.linkedinSuggestions.length === 0 ? (
+                  <p className="text-xs text-slate-600 dark:text-slate-400">Generate assets to view LinkedIn recommendations.</p>
                 ) : (
                   <ul className="space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
-                    {resumeDraft.linkedinSuggestions.map((s) => (
+                    {draft.linkedinSuggestions.map((s) => (
                       <li key={s}>· {s}</li>
                     ))}
                   </ul>
@@ -431,15 +460,15 @@ export function IdentityView({
             transition={{ duration: TIMING.section, ease: TRANSITION_EASE }}
             className="space-y-4"
           >
-            {resumeDraft.interviewQuestions.length === 0 ? (
+            {draft.interviewQuestions.length === 0 ? (
               <AnimatedCard interactive={false} className="p-8 text-center">
-                <p className="text-sm text-slate-500">
+                <p className="text-sm text-slate-600 dark:text-slate-400">
                   Click &quot;Generate Assets&quot; above to create tailored interview questions and answer frameworks for {targetRole}.
                 </p>
               </AnimatedCard>
             ) : (
               <StaggerContainer sectionKey="identity-interview" className="space-y-4" stagger={0.075}>
-                {resumeDraft.interviewQuestions.map((iq, idx) => (
+                {draft.interviewQuestions.map((iq, idx) => (
                   <StaggerItem key={iq.question}>
                     <AnimatedCard className="p-6 space-y-3">
                       <h2 className="font-display text-base font-bold">

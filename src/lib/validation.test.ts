@@ -2,8 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { CURATED_OPPORTUNITIES } from '../../server/opportunities';
 import {
   agentRequestSchema,
+  identityRequestSchema,
+  isSafeHttpsUrl,
+  learnRequestSchema,
   portfolioProjectInputSchema,
+  roadmapRegenerateSchema,
   safeHttpsUrlSchema,
+  sanitizeText,
   studentProfileSchema,
 } from './validation';
 
@@ -132,5 +137,48 @@ describe('CareerNova AI Validation & Security Schemas', () => {
       expect(opp.officialUrl.startsWith('https://')).toBe(true);
       expect(opp.deadlineNote.length).toBeGreaterThan(5);
     }
+  });
+
+  it('sanitizes angle brackets and checks safe HTTPS URLs strictly', () => {
+    expect(sanitizeText('  <script>hello</script>  ')).toBe('scripthello/script');
+    expect(isSafeHttpsUrl('https://mlh.io/seasons/2026/events')).toBe(true);
+    expect(isSafeHttpsUrl('http://example.com')).toBe(false);
+    expect(isSafeHttpsUrl('javascript:void(0)')).toBe(false);
+    expect(isSafeHttpsUrl('')).toBe(false);
+  });
+
+  it('validates learn, identity, and roadmap regeneration request payloads', () => {
+    expect(
+      learnRequestSchema.safeParse({
+        profile: validProfile,
+        mode: 'explain',
+        topic: 'Binary Search',
+      }).success,
+    ).toBe(true);
+
+    expect(
+      roadmapRegenerateSchema.safeParse({
+        profile: validProfile,
+        targetCareer: 'Data Engineer',
+        completedTaskIds: ['task-1'],
+      }).success,
+    ).toBe(true);
+
+    expect(
+      identityRequestSchema.safeParse({
+        profile: validProfile,
+        selectedCareer: 'Software Engineer',
+        projects: [
+          {
+            title: 'CLI Ledger',
+            technologies: ['C'],
+            expectedOutcome: 'Tracks expenses',
+            status: 'Completed',
+            githubUrl: 'https://github.com/student/ledger',
+          },
+        ],
+        completedTasksCount: 2,
+      }).success,
+    ).toBe(true);
   });
 });

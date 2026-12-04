@@ -31,6 +31,7 @@ async function fetchGooglePublicCerts(): Promise<Record<string, string>> {
 
   const response = await fetch(
     'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com',
+    { signal: AbortSignal.timeout(8000) },
   );
   if (!response.ok) {
     throw new Error('Failed to fetch Firebase public verification certificates.');
@@ -166,8 +167,8 @@ export async function verifyOptionalAuthAndOrigin(
       return;
     }
     const token = authHeader.slice(7).trim();
-    if (!token) {
-      res.status(401).json({ error: 'Empty bearer token.' });
+    if (!token || token.length > 4096) {
+      res.status(401).json({ error: 'Invalid or missing bearer token.' });
       return;
     }
     try {

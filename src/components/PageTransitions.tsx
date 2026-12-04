@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { TIMING, TRANSITION_EASE } from './MotionPrimitives';
 
@@ -150,6 +150,35 @@ export function ModalTransition({
   maxWidthClass = 'max-w-lg',
 }: ModalTransitionProps) {
   const prefersReducedMotion = useReducedMotion();
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!open) {
+      if (previousFocusRef.current) {
+        previousFocusRef.current.focus();
+        previousFocusRef.current = null;
+      }
+      return;
+    }
+
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+    const timer = window.setTimeout(() => {
+      panelRef.current?.focus();
+    }, 20);
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && onClose) {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open, onClose]);
 
   return (
     <AnimatePresence>
@@ -170,12 +199,14 @@ export function ModalTransition({
           aria-label={ariaLabel}
         >
           <motion.div
+            ref={panelRef}
+            tabIndex={-1}
             key="modal-panel"
             initial={prefersReducedMotion ? false : { opacity: 0, y: 12, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={prefersReducedMotion ? undefined : { opacity: 0, y: 8, scale: 0.97 }}
             transition={{ duration: TIMING.modal, ease: TRANSITION_EASE }}
-            className={`${maxWidthClass} w-full rounded-xl border border-slate-200 dark:border-slate-800/90 bg-white/95 dark:bg-[#0B1224]/95 shadow-[0_24px_60px_rgba(2,6,23,0.55)]`}
+            className={`${maxWidthClass} w-full rounded-xl border border-slate-200 dark:border-slate-800/90 bg-white/95 dark:bg-[#0B1224]/95 shadow-[0_24px_60px_rgba(2,6,23,0.55)] focus:outline-none`}
           >
             {children}
           </motion.div>
